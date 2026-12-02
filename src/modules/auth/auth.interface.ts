@@ -38,3 +38,5 @@ export interface IResetPassword {
   newPassword: string;
   otp: string;
 }
+
+

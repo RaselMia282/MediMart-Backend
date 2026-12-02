@@ -69,7 +69,6 @@ export const forgotPasswordSchema = z.object({
     .max(150, "Email cannot exceed 150 characters"),
 });
 
-
 export const resetPasswordSchema = z.object({
   email: z
     .string("Email is required")
@@ -85,4 +84,11 @@ export const resetPasswordSchema = z.object({
     .string("New password is required")
     .min(6, "Password must be at least 6 characters long")
     .max(100, "Password cannot exceed 100 characters"),
+});
+
+export const googleLoginSchema = z.object({
+  idToken: z
+    .string("Google ID token is required")
+    .trim()
+    .min(1, "Google ID token cannot be empty"),
 });

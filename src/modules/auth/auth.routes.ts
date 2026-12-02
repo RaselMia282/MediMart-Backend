@@ -12,5 +12,6 @@ router.post("/logout", authController.logout);
 router.get("/me", auth(Roles.USER, Roles.ADMIN), authController.getMyProfile);
 router.post("/forgot-password", authController.forgotPassword);
 router.post("/reset-password", authController.resetPassword);
+router.post("/google-login", authController.googleLogin);
 
 export const authRouter = router;

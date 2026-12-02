@@ -2,6 +2,7 @@ import express, { Application, Request, Response } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { authRouter } from "./modules/auth/auth.routes";
+import { dosageRouter } from "./modules/dosage-from/dosage.router";
 const app: Application = express();
 app.use(
   cors({
@@ -20,5 +21,6 @@ app.get("/", (req: Request, res: Response) => {
 });
 
 app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/dosage-form", dosageRouter);
 
 export default app;

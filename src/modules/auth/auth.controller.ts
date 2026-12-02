@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { catchAsync } from "../../utils/catchAsync";
 import {
   forgotPasswordSchema,
+  googleLoginSchema,
   loginSchema,
   registerSchema,
   resetPasswordSchema,
@@ -143,6 +144,21 @@ const resetPassword = catchAsync(
     });
   },
 );
+const googleLogin = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const payload = googleLoginSchema.safeParse(req.body);
+    if (!payload.success) {
+      throw new Error(payload.error.message);
+    }
+    const result = await authService.googleLoginIntoDB(payload.data);
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Google login successful",
+      data: result,
+    });
+  },
+);
 
 export const authController = {
   pendingRegisterUser,
@@ -152,4 +168,5 @@ export const authController = {
   getMyProfile,
   forgotPassword,
   resetPassword,
+  googleLogin,
 };

@@ -2,7 +2,9 @@ import { randomInt, createHmac, timingSafeEqual } from "crypto";
 import config from "../../config";
 import { prisma } from "../../lib/prisma";
 import {
+  
   IForgotPassword,
+  IGoogleLogin,
   Ilogin,
   IPendingRegistration,
   IRegisterUser,
@@ -18,6 +20,10 @@ import {
   sendWelcomeEmail,
 } from "../../utils/sendVerificationEmail";
 import { jwtUtilis } from "../../utils/jwt";
+import { TokenPayload } from "google-auth-library";
+import { googleClient } from "../../lib/googleAuth";
+import { AuthProvider } from "../../generated/prisma/enums";
+
 
 const pendingRegisterUserIntoDB = async (payload: IRegisterUser) => {
   const { name, email, password, phone } = payload;
@@ -313,6 +319,324 @@ const resetPasswordIntoDB = async (payload: IResetPassword) => {
   }
 };
 
+// const googleLoginIntoDB = async (payload: IGoogleLogin) => {
+//   const { idToken } = payload;
+
+//   let googleUser: TokenPayload | null | undefined = null;
+
+//   try {
+//     const ticket = await googleClient.verifyIdToken({
+//       idToken,
+//       audience: config.google_client_id,
+//     });
+//     googleUser = ticket.getPayload();
+//   } catch (error) {
+//     console.log("Google verification error", error);
+//   }
+
+//   if (!googleUser || !googleUser.email || !googleUser.sub) {
+//     throw new Error("Invalid Google token or missing email");
+//   }
+
+//   if (googleUser.email_verified === false) {
+//     throw new Error("Google email is not verified");
+//   }
+
+//   const email = googleUser.email.trim().toLowerCase();
+//   const googleId = googleUser.sub;
+//   const firstName =
+//     googleUser.given_name?.trim() ||
+//     googleUser.name?.trim() ||
+//     email.split("@")[0];
+//   const lastName = googleUser.family_name?.trim() || "";
+//   const fullName = `${firstName} ${lastName}`.trim();
+//   const picture = googleUser.picture ?? null;
+
+//   const user = await prisma.$transaction(async (tx) => {
+//     let existingUser = await tx.user.findUnique({
+//       where: { email },
+//       include: {
+//         authAccounts: true,
+//         // role:true,
+//       },
+//     });
+
+//     if (existingUser) {
+//       if (existingUser.status === "BLOCKED") {
+//         throw new Error("User is blocked");
+//       }
+
+//       if (existingUser.status === "DELETED" || existingUser.deletedAt) {
+//         throw new Error("User is deleted");
+//       }
+
+//       const hasCredentialAccount = existingUser.authAccounts.some(
+//         (account) => account.provider === AuthProvider.CREDENTIAL,
+//       );
+
+//       if (hasCredentialAccount) {
+//         throw new Error(
+//           "An account already exists with this email. Please login using your password.",
+//         );
+//       }
+
+//       existingUser = await tx.user.update({
+//         where: { id: existingUser.id },
+//         data: {
+//           emailVerifiedAt: existingUser.emailVerifiedAt ?? new Date(),
+//           lastLoginAt: new Date(),
+//         },
+//         include: { authAccounts: true },
+//       });
+//     } else {
+//       const defaultRole = await tx.role.findUnique({
+//         where: { name: "USER" },
+//       });
+
+//       if (!defaultRole) {
+//         throw new Error("Default USER role not found");
+//       }
+
+//       existingUser = await tx.user.create({
+//         data: {
+//           email,
+//           name: fullName,
+//           profileImage: picture,
+//           emailVerifiedAt: new Date(),
+//           lastLoginAt: new Date(),
+//           roleId: defaultRole.id,
+//         },
+//         include: {
+//           authAccounts: true,
+//         },
+//       });
+//     }
+
+//     await tx.authAccount.upsert({
+//       where: {
+//         provider_providerAccountId: {
+//           provider: AuthProvider.GOOGLE,
+//           providerAccountId: googleId,
+//         },
+//       },
+//       update: {
+//         userId: existingUser.id,
+//         idToken,
+//         expiresAt: googleUser.exp ? new Date(googleUser.exp * 1000) : null,
+//         metadata: {
+//           firstName,
+//           lastName,
+//           picture,
+//         },
+//       },
+//       create: {
+//         userId: existingUser.id,
+//         provider: AuthProvider.GOOGLE,
+//         providerAccountId: googleId,
+//         idToken,
+//         expiresAt: googleUser.exp ? new Date(googleUser.exp * 1000) : null,
+//         metadata: {
+//           firstName,
+//           lastName,
+//           picture,
+//         },
+//       },
+//     });
+
+//     return existingUser;
+//   });
+
+//   const jwtPayload = {
+//     id: user.id,
+//     email: user.email,
+//     role: user.roleId,
+//   };
+
+//   const accessToken = jwtUtilis.createToken(
+//     jwtPayload,
+//     config.jwt_access_secret as string,
+//     config.jwt_access_expire_in as string,
+//   );
+
+//   const refreshToken = jwtUtilis.createToken(
+//     jwtPayload,
+//     config.jwt_refresh_secret as string,
+//     config.jwt_refresh_expire_in as string,
+//   );
+
+//   return {
+//     accessToken,
+//     refreshToken,
+//     user: {
+//       id: user.id,
+//       email: user.email,
+//       name: user.name,
+//       role: user.roleId,
+//     },
+//   };
+// };
+
+const googleLoginIntoDB = async (payload: IGoogleLogin) => {
+  const { idToken } = payload;
+
+  let googleUser: TokenPayload | null | undefined = null;
+
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken,
+      audience: config.google_client_id,
+    });
+    googleUser = ticket.getPayload();
+  } catch (error) {
+    console.log("Google verification error", error);
+  }
+
+  if (!googleUser || !googleUser.email || !googleUser.sub) {
+    throw new Error("Invalid Google token or missing email");
+  }
+
+  if (googleUser.email_verified === false) {
+    throw new Error("Google email is not verified");
+  }
+
+  const email = googleUser.email.trim().toLowerCase();
+  const googleId = googleUser.sub;
+  const firstName =
+    googleUser.given_name?.trim() ||
+    googleUser.name?.trim() ||
+    email.split("@")[0];
+  const lastName = googleUser.family_name?.trim() || "";
+  const fullName = `${firstName} ${lastName}`.trim();
+  const picture = googleUser.picture ?? null;
+
+  const user = await prisma.$transaction(async (tx) => {
+    let existingUser = await tx.user.findUnique({
+      where: { email },
+      include: {
+        authAccounts: true,
+        role: true,
+      },
+    });
+
+    if (existingUser) {
+      if (existingUser.status === "BLOCKED") {
+        throw new Error("User is blocked");
+      }
+
+      if (existingUser.status === "DELETED" || existingUser.deletedAt) {
+        throw new Error("User is deleted");
+      }
+
+      const hasCredentialAccount = existingUser.authAccounts.some(
+        (account) => account.provider === AuthProvider.CREDENTIAL,
+      );
+
+      if (hasCredentialAccount) {
+        throw new Error(
+          "An account already exists with this email. Please login using your password.",
+        );
+      }
+
+      existingUser = await tx.user.update({
+        where: { id: existingUser.id },
+        data: {
+          emailVerifiedAt: existingUser.emailVerifiedAt ?? new Date(),
+          lastLoginAt: new Date(),
+        },
+        include: {
+          authAccounts: true,
+          role: true,
+        },
+      });
+    } else {
+      const defaultRole = await tx.role.findUnique({
+        where: { name: "USER" },
+      });
+
+      if (!defaultRole) {
+        throw new Error("Default USER role not found");
+      }
+
+      existingUser = await tx.user.create({
+        data: {
+          email,
+          name: fullName,
+          profileImage: picture,
+          emailVerifiedAt: new Date(),
+          lastLoginAt: new Date(),
+          roleId: defaultRole.id,
+        },
+        include: {
+          authAccounts: true,
+          role: true,
+        },
+      });
+    }
+
+    await tx.authAccount.upsert({
+      where: {
+        provider_providerAccountId: {
+          provider: AuthProvider.GOOGLE,
+          providerAccountId: googleId,
+        },
+      },
+      update: {
+        userId: existingUser.id,
+        idToken,
+        expiresAt: googleUser.exp ? new Date(googleUser.exp * 1000) : null,
+        metadata: {
+          firstName,
+          lastName,
+          picture,
+        },
+      },
+      create: {
+        userId: existingUser.id,
+        provider: AuthProvider.GOOGLE,
+        providerAccountId: googleId,
+        idToken,
+        expiresAt: googleUser.exp ? new Date(googleUser.exp * 1000) : null,
+        metadata: {
+          firstName,
+          lastName,
+          picture,
+        },
+      },
+    });
+
+    return existingUser;
+  });
+
+  const jwtPayload = {
+    id: user.id,
+    email: user.email,
+    role: user.role.name,
+  };
+
+  const accessToken = jwtUtilis.createToken(
+    jwtPayload,
+    config.jwt_access_secret as string,
+    config.jwt_access_expire_in as string,
+  );
+
+  const refreshToken = jwtUtilis.createToken(
+    jwtPayload,
+    config.jwt_refresh_secret as string,
+    config.jwt_refresh_expire_in as string,
+  );
+
+  return {
+    accessToken,
+    refreshToken,
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role.name,
+    },
+  };
+};
+
 export const authService = {
   pendingRegisterUserIntoDB,
   verifyEmailAndCreateUserIntoDB,
@@ -320,4 +644,5 @@ export const authService = {
   getMyProfileIntoDB,
   forgotPasswordIntoDB,
   resetPasswordIntoDB,
+  googleLoginIntoDB,
 };
