@@ -24,6 +24,37 @@ const createDosageForm = catchAsync(
   },
 );
 
+const getAllDosages = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const result = await dosageService.getAllDosagesIntoDB();
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Retrieved dosage form successfully",
+      data: result,
+    });
+  },
+);
+
+const getSingleDosage = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const dosageId = req.params.id;
+    const result = await dosageService.getSingleDosageIntoDB(
+      dosageId as string,
+    );
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Retrieved single dosage form successfully",
+      data: result,
+    });
+  },
+);
+
 export const dosageController = {
   createDosageForm,
+  getAllDosages,
+  getSingleDosage,
 };

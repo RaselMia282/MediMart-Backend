@@ -2,7 +2,7 @@ import express, { Application, Request, Response } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { authRouter } from "./modules/auth/auth.routes";
-import { dosageRouter } from "./modules/dosage-from/dosage.router";
+import { dosageRouter } from "./modules/dosage-from/dosage.routes";
 const app: Application = express();
 app.use(
   cors({
