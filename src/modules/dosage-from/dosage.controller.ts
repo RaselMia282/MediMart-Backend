@@ -79,9 +79,25 @@ const updateDosageForm = catchAsync(
   },
 );
 
+const deleteDosageForm = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const { id } = req.params;
+
+    const result = await dosageService.deleteDosageFormIntoDB(id as string);
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Dosage form deleted successfully",
+      data: result,
+    });
+  },
+);
+
 export const dosageController = {
   createDosageForm,
   getAllDosages,
   getSingleDosage,
   updateDosageForm,
+  deleteDosageForm,
 };

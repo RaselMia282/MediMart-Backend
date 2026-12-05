@@ -115,9 +115,33 @@ const updateDosageFormIntoDB = async (id: string, payload: IUpdateDosage) => {
   return result;
 };
 
+const deleteDosageFormIntoDB = async (id: string) => {
+  const existing = await prisma.dosageForm.findFirst({
+    where: {
+      id,
+      deletedAt: null,
+    },
+  });
+
+  if (!existing) {
+    throw new Error("Dosage form not found");
+  }
+
+  const result = await prisma.dosageForm.update({
+    where: { id },
+    data: {
+      deletedAt: new Date(),
+      isActive: false,
+    },
+  });
+
+  return result;
+};
+
 export const dosageService = {
   createDosageFormIntoDB,
   getAllDosagesIntoDB,
   getSingleDosageIntoDB,
   updateDosageFormIntoDB,
+  deleteDosageFormIntoDB,
 };
