@@ -1,5 +1,5 @@
 import { prisma } from "../../lib/prisma";
-import { ICreateDosage } from "./dosage.interface";
+import { ICreateDosage, IUpdateDosage } from "./dosage.interface";
 
 const createDosageFormIntoDB = async (payload: ICreateDosage) => {
   const { name, description } = payload;
@@ -73,8 +73,51 @@ const getSingleDosageIntoDB = async (dosageId: string) => {
   return result;
 };
 
+const updateDosageFormIntoDB = async (id: string, payload: IUpdateDosage) => {
+  const existing = await prisma.dosageForm.findFirst({
+    where: {
+      id,
+      deletedAt: null,
+    },
+  });
+
+  if (!existing) {
+    throw new Error("Dosage form not found");
+  }
+
+  // Step 2: Check duplicate name
+  if (payload.name) {
+    const duplicateName = await prisma.dosageForm.findFirst({
+      where: {
+        name: payload.name,
+        id: { not: id },
+        deletedAt: null,
+      },
+    });
+
+    if (duplicateName) {
+      throw new Error("Dosage form name already exists");
+    }
+  }
+
+  const result = await prisma.dosageForm.update({
+    where: { id },
+    data: {
+      name: payload.name ?? existing.name,
+      slug: payload.name
+        ? payload.name.toLowerCase().trim().replace(/\s+/g, "-")
+        : existing.slug,
+      description: payload.description ?? existing.description,
+      isActive: payload.isActive ?? existing.isActive,
+    },
+  });
+
+  return result;
+};
+
 export const dosageService = {
   createDosageFormIntoDB,
   getAllDosagesIntoDB,
   getSingleDosageIntoDB,
+  updateDosageFormIntoDB,
 };

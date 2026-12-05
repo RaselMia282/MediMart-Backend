@@ -1,4 +1,3 @@
-
 import { z } from "zod";
 
 export const createDosageFormSchema = z.object({
@@ -15,5 +14,20 @@ export const createDosageFormSchema = z.object({
     .optional()
     .nullable(),
 
+  isActive: z.boolean().optional(),
+});
+
+export const updateDosageFormZodSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Name must be at least 2 characters")
+    .optional(),
+  slug: z
+    .string()
+    .trim()
+    .min(2, "Slug must be at least 2 characters")
+    .optional(),
+  description: z.string().trim().nullable().optional(),
   isActive: z.boolean().optional(),
 });
