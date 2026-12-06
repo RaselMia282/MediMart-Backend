@@ -34,7 +34,7 @@ const getAllManufacturers = catchAsync(
   async (req: Request, res: Response, _next: NextFunction) => {
     const { search, country, isActive, includeDeleted } = req.query;
 
-    const result = await manufacturerService.getAllManufacturersFromDB({
+    const result = await manufacturerService.getAllManufacturersIntoDB({
       search: typeof search === "string" ? search : undefined,
       country: typeof country === "string" ? country : undefined,
       isActive:
@@ -55,7 +55,7 @@ const getSingleManufacturer = catchAsync(
   async (req: Request, res: Response, _next: NextFunction) => {
     const { id } = req.params;
 
-    const result = await manufacturerService.getSingleManufacturerFromDB(
+    const result = await manufacturerService.getSingleManufacturerIntoDB(
       id as string,
     );
 
@@ -96,7 +96,7 @@ const deleteManufacturer = catchAsync(
   async (req: Request, res: Response, _next: NextFunction) => {
     const { id } = req.params;
 
-    const result = await manufacturerService.deleteManufacturerFromDB(
+    const result = await manufacturerService.deleteManufacturerIntoDB(
       id as string,
     );
 
