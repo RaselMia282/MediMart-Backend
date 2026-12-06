@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import { authRouter } from "./modules/auth/auth.routes";
 import { dosageRouter } from "./modules/dosage-from/dosage.routes";
 import { therapeuticCategoryRouter } from "./modules/therapeutic-category/therapeutic.routes";
+import { manufactureRoutes } from "./modules/manufacture/manufacture.routes";
 const app: Application = express();
 app.use(
   cors({
@@ -24,5 +25,6 @@ app.get("/", (req: Request, res: Response) => {
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/dosage-form", dosageRouter);
 app.use("/api/v1/therapeutic-category", therapeuticCategoryRouter);
+app.use("/api/v1/manufacture", manufactureRoutes);
 
 export default app;
