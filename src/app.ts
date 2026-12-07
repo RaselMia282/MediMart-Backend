@@ -5,6 +5,7 @@ import { authRouter } from "./modules/auth/auth.routes";
 import { dosageRouter } from "./modules/dosage-from/dosage.routes";
 import { therapeuticCategoryRouter } from "./modules/therapeutic-category/therapeutic.routes";
 import { manufactureRoutes } from "./modules/manufacture/manufacture.routes";
+import { genericRoutes } from "./modules/generic/generic.routes";
 const app: Application = express();
 app.use(
   cors({
@@ -26,5 +27,6 @@ app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/dosage-form", dosageRouter);
 app.use("/api/v1/therapeutic-category", therapeuticCategoryRouter);
 app.use("/api/v1/manufacture", manufactureRoutes);
+app.use("/api/v1/generic", genericRoutes);
 
 export default app;
