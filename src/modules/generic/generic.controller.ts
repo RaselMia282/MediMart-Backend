@@ -2,7 +2,10 @@ import { NextFunction, Request, Response } from "express";
 import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
 import { genericService } from "./generic.service";
-import { createGenericZodSchema } from "./generic.validation";
+import {
+  createGenericZodSchema,
+  updateGenericZodSchema,
+} from "./generic.validation";
 import httpStatus from "http-status";
 import { IGenericQuery } from "./generic.interface";
 import { prisma } from "../../lib/prisma";
@@ -47,7 +50,64 @@ const getAllGenerics = catchAsync(
   },
 );
 
+const getSingleGeneric = catchAsync(
+  async (req: Request, res: Response, _next: NextFunction) => {
+    const { id } = req.params;
+
+    const result = await genericService.getSingleGenericIntoDB(id as string);
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Generic retrieved successfully",
+      data: result,
+    });
+  },
+);
+
+const updateGeneric = catchAsync(
+  async (req: Request, res: Response, _next: NextFunction) => {
+    const { id } = req.params;
+    const parsed = updateGenericZodSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      const message = parsed.error.issues[0]?.message || "Invalid input";
+      throw new Error(message);
+    }
+
+    const result = await genericService.updateGenericIntoDB(
+      id as string,
+      parsed.data,
+    );
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Generic updated successfully",
+      data: result,
+    });
+  },
+);
+
+const deleteGeneric = catchAsync(
+  async (req: Request, res: Response, _next: NextFunction) => {
+    const { id } = req.params;
+
+    const result = await genericService.deleteGenericIntoDB(id as string);
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Generic deleted successfully",
+      data: result,
+    });
+  },
+);
+
 export const genericController = {
   createGeneric,
   getAllGenerics,
+  getSingleGeneric,
+  updateGeneric,
+  deleteGeneric,
 };
