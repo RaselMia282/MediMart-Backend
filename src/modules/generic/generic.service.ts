@@ -1,7 +1,7 @@
 import { prisma } from "../../lib/prisma";
 import makeSlug from "../../utils/makeSlug";
 import normalizeName from "../../utils/normalizeName";
-import { ICreateGeneric } from "./generic.interface";
+import { ICreateGeneric, IGenericQuery } from "./generic.interface";
 
 const createGenericIntoDB = async (payload: ICreateGeneric) => {
   const slug = payload.slug ? makeSlug(payload.slug) : makeSlug(payload.name);
@@ -33,6 +33,31 @@ const createGenericIntoDB = async (payload: ICreateGeneric) => {
   return result;
 };
 
+
+const getAllGenericsIntoDB = async (query: IGenericQuery) => {
+  const { search, isActive, includeDeleted } = query;
+
+  const result = await prisma.generic.findMany({
+    where: {
+      ...(!includeDeleted && { deletedAt: null }),
+      ...(typeof isActive === "boolean" && { isActive }),
+      ...(search && {
+        OR: [
+          { name: { contains: search, mode: "insensitive" } },
+          { nameKey: { contains: search, mode: "insensitive" } },
+          { slug: { contains: search, mode: "insensitive" } },
+        ],
+      }),
+    },
+    orderBy: {
+      name: "asc",
+    },
+  });
+
+  return result;
+};
+
 export const genericService = {
   createGenericIntoDB,
+  getAllGenericsIntoDB,
 };
